@@ -33,6 +33,7 @@
  <div class="flex flex-col md:flex-row gap-3 md:items-center">
   <div class="relative md:w-96"><i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-slate-400"></i>
    <input id="q" placeholder="Search SKU, product name, PO no., supplier, or container" class="w-full pl-9 pr-3 py-2 rounded-lg border bg-white outline-none focus:border-blue-500"></div>
+  <select id="mon" class="border rounded-lg px-3 py-2 bg-white"></select>
   <div id="tabs" class="flex flex-wrap gap-2"></div>
  </div>
  <div id="workspace" class="grid lg:grid-cols-5 gap-4 items-start">
@@ -153,7 +154,7 @@ const hay = s => {
  const itemStr = getItemsForShipment(s).map(i=>`${i.sku} ${i.name} ${i.qty}`).join(" ");
  return [s.barang, itemStr, s.po, s.supplier, s.kontainer, s.nomor, s.bl].join(" ").toLowerCase();
 };
-const visible = () => S.ships.filter(s=>match(s,S.f) && hay(s).includes(S.q))
+const visible = () => S.ships.filter(s=>match(s,S.f) && hay(s).includes(S.q) && (!S.m || mk(s)===S.m))
  .sort((a,b)=>(a.etaGudang||"9").localeCompare(b.etaGudang||"9"));
 
 function normalize(raw,id){
@@ -379,6 +380,7 @@ function draw(){
  $("tabs").innerHTML = [["all","All"],["jalan","In Transit"],["bc","Customs Processing"],["kendala","Delayed (Red Lane)"],["siap","Ready / At Warehouse"]]
   .map(([f,l])=>`<button data-act="flt" data-f="${f}" class="px-3 py-1.5 rounded-full border ${S.f===f?"bg-slate-800 text-white border-slate-800":"bg-white"}">${l}</button>`).join("");
  
+  $("mon").innerHTML='<option value="">All months</option>'+[...new Set(S.ships.map(mk))].sort().reverse().map(m=>`<option value="${m}" ${S.m===m?"selected":""}>${new Date(m+"-01T00:00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</option>`).join("");
  const v = visible();
  const s = S.ships.find(x=>x.id===S.active);
  const listEl = $("list"), detailEl = $("detail");
@@ -452,6 +454,8 @@ $("q").addEventListener("input", e=>{ S.q = e.target.value.toLowerCase().trim();
 
 draw();
 refresh();
+ function mk(s){return (s.gudangAt||s.etaGudang||"").slice(0,7)||new Date(s.createdAt||0).toISOString().slice(0,7)}
+$("mon").addEventListener("change",e=>{S.m=e.target.value;draw();});
 setInterval(()=>{ if(!document.hidden && (remote || getSheetUrl())) refresh(); }, 15000);
 </script>
 </body>
